@@ -2558,6 +2558,25 @@ def _build_title(arrival_city: str, drop_city: str, total_days: int) -> str:
     return f"{route} — {total_days}D Package"
 
 
+def _parse_tour_brief(text):
+    """Extract adults, nights, pickup_city from free-text tour brief."""
+    import re
+    t = text.lower()
+    adults = "2"
+    m = re.search(r'(?:for\s+)?(\d+)\s+adult', t)
+    if m:
+        adults = m.group(1)
+    nights = ""
+    m = re.search(r'(\d+)\s*night', t)
+    if m:
+        nights = m.group(1)
+    pickup_city = ""
+    m = re.search(r'pick\s*up(?:\s+and\s+drop)?(?:\s+point|\s+city|\s+from)?\s+([a-z]+)', t)
+    if m:
+        pickup_city = m.group(1).title()
+    return adults, nights, pickup_city
+
+
 def _calc_itinerary_price(adults_str, nights_str, total_days):
     try:
         adults = max(1, int(adults_str))
@@ -2651,27 +2670,29 @@ def crm_create_itinerary(request):
             "trip_meta":         {},
         })
 
-    arrival_city = request.POST.get("arrival_city", "").strip()
+    tour_brief   = request.POST.get("tour_brief", "").strip()
+    notes        = request.POST.get("notes",      "").strip()
+
+    # Parse everything from the brief text
+    _parsed_adults, _parsed_nights, _parsed_city = _parse_tour_brief(tour_brief)
+
+    # Allow explicit override fields (empty form = use parsed values)
+    adults     = request.POST.get("adults",       "").strip() or _parsed_adults
+    children   = request.POST.get("children",     "").strip()
+    child_ages = request.POST.get("child_ages",   "").strip()
+    nights_str = request.POST.get("nights",       "").strip() or _parsed_nights
+
+    arrival_city = request.POST.get("arrival_city", "").strip() or _parsed_city
     arrival_date = request.POST.get("arrival_date", "").strip()
     arrival_time = request.POST.get("arrival_time", "").strip()
     drop_city    = request.POST.get("drop_city",    "").strip()
     drop_date    = request.POST.get("drop_date",    "").strip()
     drop_time    = request.POST.get("drop_time",    "").strip()
-    adults       = request.POST.get("adults",       "").strip()
-    children     = request.POST.get("children",     "").strip()
-    child_ages   = request.POST.get("child_ages",   "").strip()
-    nights_str   = request.POST.get("nights",       "").strip()
-    tour_brief   = request.POST.get("tour_brief",   "").strip()
-    notes        = request.POST.get("notes",        "").strip()
     effective_drop = drop_city or arrival_city
 
-    # Day-wise section: use tour_brief if provided, else build from day cards
-    if tour_brief:
-        daywise_section = tour_brief
-    else:
-        daywise_section = _build_daywise_section(request.POST)
+    daywise_section = tour_brief if tour_brief else _build_daywise_section(request.POST)
 
-    # Total days: derive from nights field, then date diff, then day cards
+    # Total days from nights, then date diff, then day count in brief
     total_days = 1
     if nights_str and nights_str.isdigit():
         total_days = int(nights_str) + 1
@@ -2683,21 +2704,15 @@ def crm_create_itinerary(request):
             total_days = max(1, (d2 - d1).days + 1)
         except ValueError:
             pass
-    else:
-        dc = daywise_section.count("Day ")
-        if dc > 0:
-            total_days = dc
 
     nights = max(0, total_days - 1)
     per_person, vehicle = _calc_itinerary_price(adults, nights_str or str(nights), total_days)
 
     validation_errors = []
-    if not arrival_city:
-        validation_errors.append("Pickup city is required.")
+    if not tour_brief:
+        validation_errors.append("Please paste your tour brief.")
     if not adults or not adults.isdigit() or int(adults) < 1:
-        validation_errors.append("Please enter a valid number of adults (minimum 1).")
-    if not tour_brief and daywise_section == "No day-wise plan provided.":
-        validation_errors.append("Please enter tour plan / destinations.")
+        validation_errors.append("Could not detect adults count — add 'For 2 adults' to your brief.")
 
     if validation_errors:
         return render(request, "chatbot/crm/create_itinerary.html", {

@@ -5,41 +5,33 @@
 
 {% block extra_head %}
 <style>
-  .iti-wrap { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-  .iti-tabs { display: flex; gap: 2px; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; background: #fff; flex-shrink: 0; }
-  .iti-tab  { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: none; background: none; font-size: 13px; font-weight: 500; cursor: pointer; color: #64748b; font-family: inherit; transition: all .15s; }
-  .iti-tab.active { background: #dcfce7; color: #16a34a; font-weight: 700; }
-  .iti-tab:hover:not(.active) { background: #f1f5f9; }
-  .iti-body { flex: 1; overflow: hidden; display: flex; }
+  .iti-wrap { display: flex; height: 100%; overflow: hidden; background: #f8fafc; }
 
   /* ── Form pane ── */
-  .iti-form-pane { width: 360px; flex-shrink: 0; overflow-y: auto; padding: 16px; background: #fff; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 0; }
-  .iti-section { margin-bottom: 18px; }
-  .iti-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-  .iti-label { font-size: 12px; font-weight: 500; color: #475569; margin-bottom: 4px; display: block; }
-  .iti-field { width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 11px; font-size: 13px; color: #1e293b; background: #fff; font-family: inherit; transition: border-color .15s; box-sizing: border-box; }
-  .iti-field:focus { outline: none; border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.1); }
-  .iti-field::placeholder { color: #94a3b8; }
-  .iti-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .iti-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .iti-generate-btn { width: 100%; background: #15803d; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; transition: background .15s; margin-top: 4px; }
+  .iti-form-pane { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #e2e8f0; padding: 20px 16px; gap: 12px; overflow-y: auto; }
+  .iti-pane-title { font-size: 15px; font-weight: 700; color: #15803d; display: flex; align-items: center; gap-8px; }
+  .iti-label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; display: block; }
+  .iti-brief { width: 100%; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 12px; font-size: 13px; font-family: inherit; color: #1e293b; resize: vertical; min-height: 220px; box-sizing: border-box; line-height: 1.65; }
+  .iti-brief:focus { outline: none; border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.1); }
+  .iti-brief::placeholder { color: #94a3b8; }
+  .iti-hint { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+  .iti-generate-btn { width: 100%; background: #15803d; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; transition: background .15s; }
   .iti-generate-btn:hover { background: #166534; }
   .iti-generate-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+  .iti-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; color: #b91c1c; font-size: 12px; }
 
   /* ── Result pane ── */
-  .iti-result-pane { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #f8fafc; }
+  .iti-result-pane { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .iti-result-toolbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
-  .iti-result-label { font-size: 13px; font-weight: 700; color: #15803d; display: flex; align-items: center; gap-6px; }
+  .iti-chip { display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #64748b; font-weight: 500; }
   .iti-action-btn { display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 7px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all .15s; }
   .iti-action-btn:hover { background: #f1f5f9; }
   .iti-action-btn.green { background: #dcfce7; border-color: #86efac; color: #15803d; }
-  .iti-action-btn:disabled { opacity: .5; cursor: not-allowed; }
 
   .iti-result-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 14px; gap: 10px; }
-  #itineraryTextarea { flex: 1; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-size: 12.5px; font-family: 'Courier New', monospace; line-height: 1.8; color: #334155; resize: none; background: #fff; overflow-y: auto; }
+  #itineraryTextarea { flex: 1; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; font-size: 12.5px; font-family: 'Courier New', monospace; line-height: 1.8; color: #334155; resize: none; background: #fff; }
   #itineraryTextarea:focus { outline: none; border-color: #22c55e; }
 
-  /* edit instruction */
   .iti-edit-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
   .iti-edit-row { display: flex; gap: 8px; }
   .iti-edit-input { flex: 1; border: 1px solid #bfdbfe; border-radius: 7px; padding: 8px 11px; font-size: 12px; font-family: inherit; background: #fff; color: #1e293b; }
@@ -48,320 +40,188 @@
   .iti-edit-btn:hover { background: #1d4ed8; }
   .iti-edit-btn:disabled { background: #94a3b8; cursor: not-allowed; }
 
-  /* send box */
   .iti-send-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
-  .iti-send-search { width: 100%; border: 1px solid #bbf7d0; border-radius: 7px; padding: 8px 11px; font-size: 12px; font-family: inherit; background: #fff; }
+  .iti-send-search { width: 100%; border: 1px solid #bbf7d0; border-radius: 7px; padding: 8px 11px; font-size: 12px; font-family: inherit; background: #fff; box-sizing: border-box; }
   .iti-send-search:focus { outline: none; border-color: #22c55e; }
-  .iti-session-results { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .iti-session-results { max-height: 110px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
   .iti-session-item { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 6px; cursor: pointer; background: #fff; border: 1px solid #dcfce7; font-size: 12px; }
   .iti-session-item:hover { background: #dcfce7; }
-  .iti-session-item .name { font-weight: 600; color: #15803d; }
-  .iti-session-item .phone { color: #94a3b8; font-size: 11px; }
+  .iti-session-item .s-name { font-weight: 600; color: #15803d; }
+  .iti-session-item .s-phone { color: #94a3b8; font-size: 11px; }
   .iti-selected-chip { display: none; align-items: center; justify-content: space-between; background: #dcfce7; border: 1px solid #86efac; border-radius: 7px; padding: 7px 11px; font-size: 12px; font-weight: 600; color: #15803d; }
   .iti-send-btn { width: 100%; background: #15803d; color: #fff; border: none; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .iti-send-btn:hover { background: #166534; }
   .iti-send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
 
-  /* placeholder */
   .iti-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #94a3b8; text-align: center; padding: 40px; }
   .iti-placeholder i { font-size: 48px; opacity: .3; }
-  .iti-placeholder h3 { font-size: 16px; font-weight: 600; color: #64748b; }
-  .iti-placeholder p { font-size: 13px; max-width: 260px; }
 
-  /* loading overlay */
   .iti-loading { position: fixed; inset: 0; background: rgba(15,23,42,.45); backdrop-filter: blur(4px); z-index: 300; display: none; align-items: center; justify-content: center; }
   .iti-loading.show { display: flex; }
   .iti-loading-card { background: #fff; border-radius: 18px; padding: 36px 44px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
   .iti-spinner { width: 44px; height: 44px; border: 3px solid #e2e8f0; border-top-color: #22c55e; border-radius: 50%; animation: iti-spin .8s linear infinite; }
   @keyframes iti-spin { to { transform: rotate(360deg); } }
 
-  /* error */
-  .iti-error { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px; color: #b91c1c; font-size: 13px; margin-bottom: 10px; }
-
-  /* chips */
-  .iti-chip { display: inline-flex; align-items: center; gap: 5px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #64748b; font-weight: 500; }
-
-  @media (max-width: 768px) {
+  @media (max-width: 700px) {
+    .iti-wrap { flex-direction: column; }
     .iti-form-pane { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; }
-    .iti-body { flex-direction: column; }
-    .iti-grid3 { grid-template-columns: 1fr 1fr; }
+    {% if itinerary or error %}.iti-form-pane { display: none; }{% endif %}
   }
 </style>
 {% endblock %}
 
 {% block content %}
 
-<!-- Loading overlay -->
 <div class="iti-loading" id="itiLoading">
   <div class="iti-loading-card">
     <div class="iti-spinner"></div>
     <strong style="font-size:17px;color:#1e293b">Crafting your itinerary…</strong>
-    <p style="font-size:13px;color:#64748b;max-width:220px">AI is building the complete tour plan. This takes 10–20 seconds.</p>
+    <p style="font-size:13px;color:#64748b;max-width:220px">AI is building the complete tour plan. 10–20 seconds.</p>
   </div>
 </div>
 
 <div class="iti-wrap">
 
-  <!-- Tabs -->
-  <div class="iti-tabs">
-    <button class="iti-tab {% if not itinerary and not error %}active{% endif %}" id="tabForm" onclick="showTab('form')">
-      <i class="fa-solid fa-map-pin"></i> Trip Details
-    </button>
-    <button class="iti-tab {% if itinerary or error %}active{% endif %}" id="tabResult" onclick="showTab('result')"
-            {% if not itinerary and not error %}style="display:none"{% endif %}>
-      <i class="fa-solid fa-file-lines"></i> Itinerary
-    </button>
-  </div>
+  <!-- ══ FORM PANE ══ -->
+  <div class="iti-form-pane" {% if itinerary %}id="formPane" style="display:none"{% endif %}>
 
-  <!-- Body -->
-  <div class="iti-body">
-
-    <!-- ══ FORM PANE ══ -->
-    <div class="iti-form-pane" id="formPane" style="{% if itinerary or error %}display:none{% endif %}">
-
-      {% if validation_errors %}
-      <div class="iti-error" style="margin-bottom:12px">
-        <strong>Please fix:</strong>
-        <ul style="margin:6px 0 0 16px">
-          {% for e in validation_errors %}<li>{{ e }}</li>{% endfor %}
-        </ul>
-      </div>
-      {% endif %}
-
-      <form method="POST" id="itiForm">
-        {% csrf_token %}
-
-        <!-- Tour Plan -->
-        <div class="iti-section">
-          <div class="iti-section-title"><i class="fa-solid fa-route"></i> Tour Plan</div>
-          <label class="iti-label">Destinations / Day-wise Plan *</label>
-          <textarea name="tour_brief" class="iti-field" rows="5"
-            placeholder="e.g.&#10;Rameshwaram then Madurai&#10;Pick up and drop Madurai&#10;Day 1: Rameshwaram sightseeing&#10;Day 2-3: Madurai sightseeing"
-            style="resize:vertical">{{ form_data.tour_brief|default:'' }}</textarea>
-        </div>
-
-        <!-- Pickup -->
-        <div class="iti-section">
-          <div class="iti-section-title"><i class="fa-solid fa-plane-arrival"></i> Pickup</div>
-          <label class="iti-label">Pickup City *</label>
-          <input name="arrival_city" type="text" class="iti-field" placeholder="e.g. Madurai"
-                 value="{{ form_data.arrival_city|default:'' }}" style="margin-bottom:8px">
-          <div class="iti-grid2">
-            <div>
-              <label class="iti-label">Date</label>
-              <input name="arrival_date" type="date" class="iti-field" value="{{ form_data.arrival_date|default:'' }}">
-            </div>
-            <div>
-              <label class="iti-label">Time</label>
-              <input name="arrival_time" type="time" class="iti-field" value="{{ form_data.arrival_time|default:'' }}">
-            </div>
-          </div>
-        </div>
-
-        <!-- Drop -->
-        <div class="iti-section">
-          <div class="iti-section-title"><i class="fa-solid fa-plane-departure"></i> Drop</div>
-          <label class="iti-label">Drop City <span style="color:#94a3b8;font-weight:400">(blank = same as pickup)</span></label>
-          <input name="drop_city" type="text" class="iti-field" placeholder="Leave blank if same as pickup"
-                 value="{{ form_data.drop_city|default:'' }}" style="margin-bottom:8px">
-          <div class="iti-grid2">
-            <div>
-              <label class="iti-label">Date</label>
-              <input name="drop_date" type="date" class="iti-field" value="{{ form_data.drop_date|default:'' }}">
-            </div>
-            <div>
-              <label class="iti-label">Time</label>
-              <input name="drop_time" type="time" class="iti-field" value="{{ form_data.drop_time|default:'' }}">
-            </div>
-          </div>
-        </div>
-
-        <!-- Guests & Duration -->
-        <div class="iti-section">
-          <div class="iti-section-title"><i class="fa-solid fa-users"></i> Guests & Duration</div>
-          <div class="iti-grid3" style="margin-bottom:8px">
-            <div>
-              <label class="iti-label">Nights *</label>
-              <input name="nights" type="number" min="1" class="iti-field" placeholder="2"
-                     value="{{ form_data.nights|default:'' }}">
-            </div>
-            <div>
-              <label class="iti-label">Adults *</label>
-              <input name="adults" type="number" min="1" class="iti-field" placeholder="2"
-                     value="{{ form_data.adults|default:'' }}" required>
-            </div>
-            <div>
-              <label class="iti-label">Children</label>
-              <input name="children" type="number" min="0" class="iti-field" placeholder="0"
-                     value="{{ form_data.children|default:'' }}" id="childrenInput"
-                     oninput="toggleChildAges()">
-            </div>
-          </div>
-          <div id="childAgesWrap" style="display:{% if form_data.child_ages %}block{% else %}none{% endif %}">
-            <label class="iti-label">Child Ages</label>
-            <input name="child_ages" type="text" class="iti-field" placeholder="e.g. 5, 8"
-                   value="{{ form_data.child_ages|default:'' }}">
-          </div>
-        </div>
-
-        <!-- Notes -->
-        <div class="iti-section">
-          <div class="iti-section-title"><i class="fa-solid fa-note-sticky"></i> Special Notes</div>
-          <textarea name="notes" class="iti-field" rows="2"
-            placeholder="Any special requirements…"
-            style="resize:vertical">{{ form_data.notes|default:'' }}</textarea>
-        </div>
-
-        <button type="submit" class="iti-generate-btn" id="generateBtn">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Itinerary
-        </button>
-        <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:6px">Powered by DeepSeek AI · 10–20 seconds</p>
-
-      </form>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <i class="fa-solid fa-route" style="color:#15803d;font-size:18px"></i>
+      <span style="font-size:15px;font-weight:700;color:#15803d">Create Itinerary</span>
     </div>
-    <!-- /form pane -->
 
-    <!-- ══ RESULT PANE ══ -->
-    <div class="iti-result-pane" id="resultPane">
-
-      {% if itinerary %}
-
-      <!-- Toolbar -->
-      <div class="iti-result-toolbar">
-        <span class="iti-result-label"><i class="fa-solid fa-circle-check" style="color:#15803d;margin-right:5px"></i>
-          {{ trip_meta.arrival_city }}{% if trip_meta.drop_city and trip_meta.drop_city != trip_meta.arrival_city %} → {{ trip_meta.drop_city }}{% endif %}
-        </span>
-        <span class="iti-chip"><i class="fa-solid fa-moon" style="color:#6366f1"></i> {{ trip_meta.nights }}N / {{ trip_meta.total_days }}D</span>
-        <span class="iti-chip"><i class="fa-solid fa-users" style="color:#0891b2"></i> {{ trip_meta.adults }} adults</span>
-        <span class="iti-chip"><i class="fa-solid fa-car" style="color:#f59e0b"></i> {{ trip_meta.vehicle }}</span>
-        <span class="iti-chip"><i class="fa-solid fa-indian-rupee-sign" style="color:#15803d"></i> {{ trip_meta.per_person }}/person</span>
-        <button class="iti-action-btn" onclick="copyItinerary()" id="copyBtn" style="margin-left:auto">
-          <i class="fa-regular fa-copy"></i> Copy
-        </button>
-        <button class="iti-action-btn green" onclick="newItinerary()">
-          <i class="fa-solid fa-plus"></i> New
-        </button>
-      </div>
-
-      <!-- Result body -->
-      <div class="iti-result-body">
-
-        <textarea id="itineraryTextarea">{{ itinerary }}</textarea>
-
-        <!-- Edit with instruction -->
-        <div class="iti-edit-box">
-          <div style="font-size:11px;font-weight:700;color:#2563eb;display:flex;align-items:center;gap:5px">
-            <i class="fa-solid fa-pen-to-square"></i> Edit with instruction
-          </div>
-          <div class="iti-edit-row">
-            <input id="editInstruction" type="text" class="iti-edit-input"
-                   placeholder="e.g. Add Dhanushkodi beach, change price to 9000, remove Madurai…">
-            <button class="iti-edit-btn" id="editBtn" onclick="applyEdit()">Apply</button>
-          </div>
-          <div id="editStatus" style="font-size:11px;color:#64748b;display:none"></div>
-        </div>
-
-        <!-- Send to customer -->
-        <div class="iti-send-box">
-          <div style="font-size:11px;font-weight:700;color:#15803d;display:flex;align-items:center;gap:5px">
-            <i class="fa-solid fa-paper-plane"></i> Send to Customer via WhatsApp
-          </div>
-          <input id="sessionSearch" type="text" class="iti-send-search"
-                 placeholder="Search customer name or phone number…"
-                 oninput="searchSessions(this.value)">
-          <div id="sessionResults" class="iti-session-results"></div>
-          <div id="selectedChip" class="iti-selected-chip">
-            <span id="selectedName"></span>
-            <button onclick="clearSession()" style="background:none;border:none;cursor:pointer;color:#15803d;font-size:14px">✕</button>
-          </div>
-          <button id="sendBtn" class="iti-send-btn" onclick="sendToCustomer()" disabled>
-            <i class="fa-solid fa-paper-plane"></i> Send via WhatsApp
-          </button>
-          <div id="sendStatus" style="font-size:11px;text-align:center;display:none"></div>
-        </div>
-
-      </div>
-
-      {% elif error %}
-
-      <div class="iti-result-body">
-        <div class="iti-error">
-          <strong>Generation failed:</strong> {{ error }}
-        </div>
-        <button class="iti-generate-btn" style="max-width:200px" onclick="newItinerary()">
-          <i class="fa-solid fa-arrow-left"></i> Back to Form
-        </button>
-      </div>
-
-      {% else %}
-
-      <div class="iti-placeholder">
-        <i class="fa-solid fa-route"></i>
-        <h3>No itinerary yet</h3>
-        <p>Fill in the trip details on the left and click Generate</p>
-      </div>
-
-      {% endif %}
-
+    {% if validation_errors %}
+    <div class="iti-error">
+      {% for e in validation_errors %}<div>{{ e }}</div>{% endfor %}
     </div>
-    <!-- /result pane -->
+    {% endif %}
+
+    <form method="POST" id="itiForm">
+      {% csrf_token %}
+
+      <label class="iti-label">Tour Brief</label>
+      <textarea name="tour_brief" class="iti-brief"
+        placeholder="Rameshwaram then Madurai&#10;Pick up and drop point Madurai&#10;Pick up time 2:30 pm&#10;Drop time 2 pm&#10;2 night 3 day&#10;9 Dec&#10;For 2 adults">{{ form_data.tour_brief|default:'' }}</textarea>
+
+      <p class="iti-hint" style="margin-top:6px;margin-bottom:12px">
+        Paste the tour brief exactly as you have it. Include destinations, nights, dates, pickup/drop city, and number of adults. AI will handle the rest.
+      </p>
+
+      <button type="submit" class="iti-generate-btn" id="generateBtn">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Itinerary
+      </button>
+      <p style="text-align:center;font-size:11px;color:#94a3b8;margin-top:6px">Powered by DeepSeek AI</p>
+    </form>
+
+    {% if itinerary %}
+    <button onclick="document.getElementById('formPane').style.display='flex'; document.getElementById('itiForm').reset();"
+            style="margin-top:8px;background:none;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;color:#64748b;cursor:pointer;width:100%">
+      <i class="fa-solid fa-plus"></i> New Itinerary
+    </button>
+    {% endif %}
 
   </div>
-  <!-- /body -->
+  <!-- /form pane -->
+
+  <!-- ══ RESULT PANE ══ -->
+  <div class="iti-result-pane">
+
+    {% if itinerary %}
+
+    <div class="iti-result-toolbar">
+      <span style="font-size:13px;font-weight:700;color:#15803d">
+        <i class="fa-solid fa-circle-check" style="margin-right:4px"></i>
+        {{ trip_meta.arrival_city }}{% if trip_meta.drop_city and trip_meta.drop_city != trip_meta.arrival_city %} → {{ trip_meta.drop_city }}{% endif %}
+      </span>
+      {% if trip_meta.nights %}<span class="iti-chip">{{ trip_meta.nights }}N / {{ trip_meta.total_days }}D</span>{% endif %}
+      {% if trip_meta.adults %}<span class="iti-chip"><i class="fa-solid fa-users" style="color:#0891b2"></i> {{ trip_meta.adults }} adults</span>{% endif %}
+      {% if trip_meta.vehicle %}<span class="iti-chip"><i class="fa-solid fa-car" style="color:#f59e0b"></i> {{ trip_meta.vehicle }}</span>{% endif %}
+      {% if trip_meta.per_person %}<span class="iti-chip" style="color:#15803d;background:#dcfce7;border-color:#86efac">₹{{ trip_meta.per_person }}/person</span>{% endif %}
+      <button class="iti-action-btn" onclick="copyItinerary()" id="copyBtn" style="margin-left:auto">
+        <i class="fa-regular fa-copy"></i> Copy
+      </button>
+      <button class="iti-action-btn" onclick="document.getElementById('formPane').style.display=''; document.getElementById('formPane').style.flexDirection='column';">
+        <i class="fa-solid fa-plus"></i> New
+      </button>
+    </div>
+
+    <div class="iti-result-body">
+
+      <textarea id="itineraryTextarea">{{ itinerary }}</textarea>
+
+      <!-- Edit with instruction -->
+      <div class="iti-edit-box">
+        <div style="font-size:11px;font-weight:700;color:#2563eb;display:flex;align-items:center;gap:5px">
+          <i class="fa-solid fa-pen-to-square"></i> Edit with instruction
+        </div>
+        <div class="iti-edit-row">
+          <input id="editInstruction" type="text" class="iti-edit-input"
+                 placeholder="e.g. Add Dhanushkodi beach, change price to 9000, remove last day…">
+          <button class="iti-edit-btn" id="editBtn" onclick="applyEdit()">Apply</button>
+        </div>
+        <div id="editStatus" style="font-size:11px;color:#64748b;display:none"></div>
+      </div>
+
+      <!-- Send to customer -->
+      <div class="iti-send-box">
+        <div style="font-size:11px;font-weight:700;color:#15803d;display:flex;align-items:center;gap:5px">
+          <i class="fa-solid fa-paper-plane"></i> Send to Customer via WhatsApp
+        </div>
+        <input id="sessionSearch" type="text" class="iti-send-search"
+               placeholder="Search customer name or phone…"
+               oninput="searchSessions(this.value)">
+        <div id="sessionResults" class="iti-session-results"></div>
+        <div id="selectedChip" class="iti-selected-chip">
+          <span id="selectedName"></span>
+          <button onclick="clearSession()" style="background:none;border:none;cursor:pointer;color:#15803d;font-size:14px;padding:0 4px">✕</button>
+        </div>
+        <button id="sendBtn" class="iti-send-btn" onclick="sendToCustomer()" disabled>
+          <i class="fa-solid fa-paper-plane"></i> Send via WhatsApp
+        </button>
+        <div id="sendStatus" style="font-size:11px;text-align:center;display:none"></div>
+      </div>
+
+    </div>
+
+    {% elif error %}
+
+    <div class="iti-result-body">
+      <div class="iti-error">
+        <strong>Generation failed:</strong> {{ error }}
+      </div>
+    </div>
+
+    {% else %}
+
+    <div class="iti-placeholder">
+      <i class="fa-solid fa-route"></i>
+      <div style="font-size:15px;font-weight:600;color:#64748b">Paste tour brief → Generate</div>
+      <div style="font-size:12px;max-width:240px">Type or paste the tour details on the left and click Generate</div>
+    </div>
+
+    {% endif %}
+
+  </div>
 
 </div>
-
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-const CSRF = document.querySelector('meta[name="csrf-token"]')?.content || "{{ csrf_token }}";
+const CSRF = "{{ csrf_token }}";
 const REFINE_URL = "{% url 'crm_itinerary_refine' %}";
 const SESSION_SEARCH_URL = "{% url 'crm_itinerary_session_search' %}";
-const SEND_URL_TPL = "/crm/send-message/SESSION_ID/";
-
 let selectedSessionId = null;
 
-// ── Tabs ────────────────────────────────────────────────
-function showTab(tab) {
-  const isForm = tab === 'form';
-  document.getElementById('tabForm').classList.toggle('active', isForm);
-  document.getElementById('tabResult').classList.toggle('active', !isForm);
-  document.getElementById('formPane').style.display = isForm ? 'flex' : 'none';
-  // result pane always visible on desktop; on mobile hide/show
-  if (window.innerWidth < 769) {
-    document.getElementById('resultPane').style.display = isForm ? 'none' : 'flex';
-  }
-}
-
-function newItinerary() {
-  document.getElementById('tabResult').style.display = 'none';
-  showTab('form');
-}
-
-// Auto-show result tab if itinerary or error is present
-{% if itinerary or error %}
-document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('tabResult').style.display = '';
-  showTab('result');
-});
-{% endif %}
-
-// ── Form submit ─────────────────────────────────────────
+// Form submit
 document.getElementById('itiForm')?.addEventListener('submit', () => {
   document.getElementById('itiLoading').classList.add('show');
-  document.getElementById('generateBtn').disabled = true;
-  document.getElementById('generateBtn').innerHTML =
-    '<i class="fa-solid fa-circle-notch fa-spin"></i> Generating…';
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Generating…';
 });
 
-// ── Child ages toggle ───────────────────────────────────
-function toggleChildAges() {
-  const v = parseInt(document.getElementById('childrenInput').value) || 0;
-  document.getElementById('childAgesWrap').style.display = v > 0 ? 'block' : 'none';
-}
-
-// ── Copy itinerary ──────────────────────────────────────
+// Copy
 async function copyItinerary() {
   const ta = document.getElementById('itineraryTextarea');
   if (!ta) return;
@@ -374,17 +234,15 @@ async function copyItinerary() {
   } catch(e) {}
 }
 
-// ── Edit with instruction ───────────────────────────────
+// Edit with instruction
 async function applyEdit() {
   const instruction = document.getElementById('editInstruction').value.trim();
   const ta = document.getElementById('itineraryTextarea');
   if (!instruction || !ta) return;
   const btn = document.getElementById('editBtn');
   const status = document.getElementById('editStatus');
-  btn.disabled = true;
-  btn.textContent = '…';
-  status.style.display = 'block';
-  status.textContent = 'Applying edit…';
+  btn.disabled = true; btn.textContent = '…';
+  status.style.display = 'block'; status.style.color = '#64748b'; status.textContent = 'Applying…';
   try {
     const res = await fetch(REFINE_URL, {
       method: 'POST', credentials: 'same-origin',
@@ -395,51 +253,44 @@ async function applyEdit() {
     if (data.itinerary) {
       ta.value = data.itinerary;
       document.getElementById('editInstruction').value = '';
-      status.textContent = 'Edit applied ✓';
+      status.style.color = '#15803d'; status.textContent = 'Done ✓';
       setTimeout(() => { status.style.display = 'none'; }, 2500);
     } else {
-      status.textContent = 'Error: ' + (data.error || 'Unknown');
+      status.style.color = '#b91c1c'; status.textContent = 'Error: ' + (data.error || 'Failed');
     }
-  } catch(e) {
-    status.textContent = 'Network error';
-  }
-  btn.disabled = false;
-  btn.textContent = 'Apply';
+  } catch(e) { status.style.color = '#b91c1c'; status.textContent = 'Network error'; }
+  btn.disabled = false; btn.textContent = 'Apply';
 }
 
 document.getElementById('editInstruction')?.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); applyEdit(); }
 });
 
-// ── Session search ──────────────────────────────────────
-let searchTimeout = null;
-
+// Session search
+let searchTimer = null;
 function searchSessions(q) {
-  clearTimeout(searchTimeout);
-  const results = document.getElementById('sessionResults');
-  if (q.length < 2) { results.innerHTML = ''; return; }
-  searchTimeout = setTimeout(async () => {
+  clearTimeout(searchTimer);
+  const el = document.getElementById('sessionResults');
+  if (q.length < 2) { el.innerHTML = ''; return; }
+  searchTimer = setTimeout(async () => {
     try {
       const res = await fetch(`${SESSION_SEARCH_URL}?q=${encodeURIComponent(q)}`, {credentials: 'same-origin'});
       const data = await res.json();
-      if (!data.sessions.length) {
-        results.innerHTML = '<div style="font-size:11px;color:#94a3b8;padding:4px 8px">No customers found</div>';
-        return;
-      }
-      results.innerHTML = data.sessions.map(s => `
-        <div class="iti-session-item" onclick="selectSession(${s.id}, '${(s.name||'Unknown').replace(/'/g,"\\'")} · ${s.phone}')">
-          <span class="name">${s.name || 'Unknown'}</span>
-          <span class="phone">${s.phone}</span>
+      if (!data.sessions.length) { el.innerHTML = '<div style="font-size:11px;color:#94a3b8;padding:4px 8px">No customers found</div>'; return; }
+      el.innerHTML = data.sessions.map(s => `
+        <div class="iti-session-item" onclick="selectSession(${s.id},'${(s.name||'Unknown').replace(/'/g,"\\'")}','${s.phone}')">
+          <span class="s-name">${s.name||'Unknown'}</span>
+          <span class="s-phone">${s.phone}</span>
         </div>`).join('');
     } catch(e) {}
   }, 300);
 }
 
-function selectSession(id, label) {
+function selectSession(id, name, phone) {
   selectedSessionId = id;
   document.getElementById('sessionResults').innerHTML = '';
   document.getElementById('sessionSearch').value = '';
-  document.getElementById('selectedName').textContent = label;
+  document.getElementById('selectedName').textContent = name + (phone ? ' · ' + phone : '');
   document.getElementById('selectedChip').style.display = 'flex';
   document.getElementById('sendBtn').disabled = false;
 }
@@ -450,7 +301,7 @@ function clearSession() {
   document.getElementById('sendBtn').disabled = true;
 }
 
-// ── Send to customer ────────────────────────────────────
+// Send
 async function sendToCustomer() {
   if (!selectedSessionId) return;
   const ta = document.getElementById('itineraryTextarea');
@@ -459,29 +310,21 @@ async function sendToCustomer() {
   const status = document.getElementById('sendStatus');
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Sending…';
-  status.style.display = 'block';
-  status.style.color = '#64748b';
-  status.textContent = 'Sending…';
+  status.style.display = 'block'; status.style.color = '#64748b'; status.textContent = 'Sending…';
   try {
-    const url = SEND_URL_TPL.replace('SESSION_ID', selectedSessionId);
-    const res = await fetch(url, {
+    const res = await fetch(`/crm/send-message/${selectedSessionId}/`, {
       method: 'POST', credentials: 'same-origin',
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
       body: JSON.stringify({message: ta.value})
     });
     const data = await res.json();
     if (data.success) {
-      status.style.color = '#15803d';
-      status.textContent = '✓ Sent successfully!';
+      status.style.color = '#15803d'; status.textContent = '✓ Sent!';
       clearSession();
     } else {
-      status.style.color = '#b91c1c';
-      status.textContent = 'Error: ' + (data.error || 'Failed to send');
+      status.style.color = '#b91c1c'; status.textContent = 'Error: ' + (data.error || 'Failed');
     }
-  } catch(e) {
-    status.style.color = '#b91c1c';
-    status.textContent = 'Network error';
-  }
+  } catch(e) { status.style.color = '#b91c1c'; status.textContent = 'Network error'; }
   btn.disabled = false;
   btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send via WhatsApp';
   setTimeout(() => { status.style.display = 'none'; }, 4000);
