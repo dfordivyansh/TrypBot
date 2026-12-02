@@ -2674,7 +2674,10 @@ def crm_itinerary_refine(request):
 
 
 def _my_itineraries(user):
-    return Itinerary.objects.filter(created_by=user).order_by("-created_at")
+    from django.db.models import Q
+    return Itinerary.objects.filter(
+        Q(created_by=user) | Q(created_by__isnull=True)
+    ).order_by("-created_at")
 
 
 @crm_login_required
@@ -2855,10 +2858,9 @@ Extra charges apply during long weekends, holidays, and festival dates.
 PRESENTATION REQUIREMENTS
 No symbols other than colon
 No bold text
-Use clean spacing between major sections with three blank lines
+One blank line between sections only. No triple spacing. No extra blank lines anywhere.
 Output must be suitable for direct Google Keep saving
 Every line in new paragraph
-Triple space between sections
 Write time wise and activity wise in order of time
 Always keep itinerary relaxed and comfortable for traveller
 Only mention per person cost not total cost
