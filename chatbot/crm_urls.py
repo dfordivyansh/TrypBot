@@ -259,6 +259,11 @@ urlpatterns = [
         crm_views.crm_itinerary_session_search,
         name="crm_itinerary_session_search"
     ),
+    path(
+        "api/itinerary/<int:itinerary_id>/",
+        crm_views.crm_itinerary_load,
+        name="crm_itinerary_load"
+    ),
 
     # --------------------------------------------------
     # BULK LEADS

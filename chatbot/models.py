@@ -455,7 +455,8 @@ class Itinerary(models.Model):
     estimated_budget = models.IntegerField(default=0)
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="generated")
-    edited_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    edited_by  = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="edited_itineraries")
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="created_itineraries")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

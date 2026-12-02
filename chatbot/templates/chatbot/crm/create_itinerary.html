@@ -83,7 +83,7 @@
 <div class="iti-wrap">
 
   <!-- ══ FORM PANE ══ -->
-  <div class="iti-form-pane" {% if itinerary %}id="formPane" style="display:none"{% endif %}>
+  <div class="iti-form-pane" id="formPane" {% if itinerary %}style="display:none"{% endif %}>
 
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
       <i class="fa-solid fa-route" style="color:#15803d;font-size:18px"></i>
@@ -114,17 +114,33 @@
     </form>
 
     {% if itinerary %}
-    <button onclick="document.getElementById('formPane').style.display='flex'; document.getElementById('itiForm').reset();"
+    <button onclick="document.getElementById('formPane').style.display='flex'; document.getElementById('itiForm').reset(); document.getElementById('resultPane').style.display='none';"
             style="margin-top:8px;background:none;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;color:#64748b;cursor:pointer;width:100%">
       <i class="fa-solid fa-plus"></i> New Itinerary
     </button>
+    {% endif %}
+
+    {% if my_itineraries %}
+    <div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">
+      <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">
+        <i class="fa-solid fa-clock-rotate-left" style="margin-right:4px"></i> My Itineraries
+      </div>
+      {% for iti in my_itineraries %}
+      <div onclick="loadItinerary({{ iti.id }})"
+           style="padding:8px 10px;border-radius:7px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;margin-bottom:5px;font-size:12px;color:#1e293b;transition:background .1s"
+           onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ iti.title|default:"Untitled" }}</div>
+        <div style="color:#94a3b8;font-size:11px;margin-top:2px">{{ iti.created_at|date:"d M, g:i A" }}</div>
+      </div>
+      {% endfor %}
+    </div>
     {% endif %}
 
   </div>
   <!-- /form pane -->
 
   <!-- ══ RESULT PANE ══ -->
-  <div class="iti-result-pane">
+  <div class="iti-result-pane" id="resultPane">
 
     {% if itinerary %}
 
@@ -140,7 +156,7 @@
       <button class="iti-action-btn" onclick="copyItinerary()" id="copyBtn" style="margin-left:auto">
         <i class="fa-regular fa-copy"></i> Copy
       </button>
-      <button class="iti-action-btn" onclick="document.getElementById('formPane').style.display=''; document.getElementById('formPane').style.flexDirection='column';">
+      <button class="iti-action-btn" onclick="document.getElementById('formPane').style.display='flex';document.getElementById('itiForm').reset();document.getElementById('resultPane').style.display='none';">
         <i class="fa-solid fa-plus"></i> New
       </button>
     </div>
@@ -328,6 +344,21 @@ async function sendToCustomer() {
   btn.disabled = false;
   btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send via WhatsApp';
   setTimeout(() => { status.style.display = 'none'; }, 4000);
+}
+
+// Load past itinerary from history
+async function loadItinerary(id) {
+  try {
+    const res = await fetch(`/crm/api/itinerary/${id}/`, {credentials: 'same-origin'});
+    const data = await res.json();
+    if (!data.text) return;
+    const ta = document.getElementById('itineraryTextarea');
+    if (ta) {
+      ta.value = data.text;
+      document.getElementById('formPane').style.display = 'none';
+      document.getElementById('resultPane').style.display = 'flex';
+    }
+  } catch(e) { alert('Could not load itinerary.'); }
 }
 </script>
 {% endblock %}

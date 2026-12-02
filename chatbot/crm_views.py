@@ -2590,7 +2590,7 @@ def _hotels_for_brief(text):
     return "\n".join(lines) if lines else ""
 
 
-def _calc_itinerary_price(adults_str, nights_str, total_days):
+def _calc_itinerary_price(adults_str, nights_str, total_days, tour_brief=""):
     try:
         adults = max(1, int(adults_str))
     except (ValueError, TypeError):
@@ -2609,8 +2609,10 @@ def _calc_itinerary_price(adults_str, nights_str, total_days):
         cab_rate, vehicle = 10000, "18 Seater Tempo Traveller"
     else:
         cab_rate, vehicle = 500 * adults, "Tempo Traveller"
+    houseboat_extra = 3000 if "alleppey" in tour_brief.lower() else 0
     total_with_markup = (cab_rate * total_days + 1200 * adults * nights) * 1.2
-    return int(total_with_markup / adults), vehicle
+    per_person = round(total_with_markup / adults) + houseboat_extra
+    return per_person, vehicle
 
 
 # =========================================================
@@ -2671,6 +2673,21 @@ def crm_itinerary_refine(request):
         return JsonResponse({"error": str(exc)}, status=500)
 
 
+def _my_itineraries(user):
+    return Itinerary.objects.filter(created_by=user).order_by("-created_at")[:20]
+
+
+@crm_login_required
+@require_GET
+def crm_itinerary_load(request, itinerary_id):
+    try:
+        iti = Itinerary.objects.get(pk=itinerary_id, created_by=request.user)
+    except Itinerary.DoesNotExist:
+        return JsonResponse({"error": "Not found"}, status=404)
+    text = iti.edited_version or iti.generated_by_ai or ""
+    return JsonResponse({"text": text, "title": iti.title or ""})
+
+
 @crm_login_required
 def crm_create_itinerary(request):
     if request.method != "POST":
@@ -2681,6 +2698,7 @@ def crm_create_itinerary(request):
             "error":             None,
             "itinerary_id":      None,
             "trip_meta":         {},
+            "my_itineraries":    _my_itineraries(request.user),
         })
 
     tour_brief   = request.POST.get("tour_brief", "").strip()
@@ -2719,7 +2737,7 @@ def crm_create_itinerary(request):
             pass
 
     nights = max(0, total_days - 1)
-    per_person, vehicle = _calc_itinerary_price(adults, nights_str or str(nights), total_days)
+    per_person, vehicle = _calc_itinerary_price(adults, nights_str or str(nights), total_days, tour_brief)
 
     validation_errors = []
     if not tour_brief:
@@ -2735,6 +2753,7 @@ def crm_create_itinerary(request):
             "error":             None,
             "itinerary_id":      None,
             "trip_meta":         {},
+            "my_itineraries":    _my_itineraries(request.user),
         })
 
     _adults_label = f"{adults} adult{'s' if adults != '1' else ''}"
@@ -2743,7 +2762,15 @@ def crm_create_itinerary(request):
 
     _hotel_db_block = _hotels_for_brief(tour_brief)
     if not _hotel_db_block:
-        _hotel_db_block = "No matching cities found in database — use: City: Standard AC Hotel"
+        _hotel_db_block = "No matching cities found in database — use: City: 3 Star Hotel"
+
+    _has_train = any(k in tour_brief.lower() for k in ["train", "railway", "rail"])
+    _has_bus   = any(k in tour_brief.lower() for k in ["bus", "volvo", "sleeper bus"])
+    _transport_inclusion = ""
+    if _has_train:
+        _transport_inclusion = "Train fare at Rs 2.5 per km per person (actual as per booking), "
+    elif _has_bus:
+        _transport_inclusion = "Bus fare at Rs 2.5 per km per person (actual as per booking), "
 
     prompt = f"""YOU are a TRIP Planner You write best Travel Itineraries as per the rules set by me. Write a detailed tour itinerary exactly as per the requirements below. The output must be clean, creative, professionally written, and formatted for Google Keep. No symbols such as * or - are allowed anywhere. Use only colons for lists. No bold text. No introduction. No closing note. Title heading must include the tour name and the total number of days.
 
@@ -2761,7 +2788,7 @@ Drop date: {drop_date or "As per booking"}
 Drop time: {drop_time or "As per booking"}
 Number of nights: {nights}
 
-ITINERARY RULES Write the itinerary in a logical way so that it remains informative and useful. Sentence formation should be like first pickup then sightseeing then stay. SIGHTSEEING RULES Show all sightseeing places in list format using colon only. Never use words like outer view, campus, etc. Only sightseeing name. Each place must appear on a new line with its distance in kilometers. No explanations for any sightseeing point. No sightseeing point should exceed 25 km proximity from the main city of that day. No distant or off route points. If multiple consecutive days are at the same destination, all sightseeing points must stay within that city's proximity. Never include Alagar Kovil or Pazhamudhir Solai in Madurai sightseeing.
+ITINERARY RULES Write the itinerary in a logical way so that it remains informative and useful. Sentence formation should be like first pickup then sightseeing then stay. SIGHTSEEING RULES Show all sightseeing places in list format using colon only. Never use words like outer view, campus, etc. Only sightseeing name. Each place must appear on a new line with its distance in kilometers. No explanations for any sightseeing point. No sightseeing point should exceed 20 km proximity from the main city of that day. No distant or off route points. If multiple consecutive days are at the same destination, all sightseeing points must stay within that city's proximity. Never include Alagar Kovil or Pazhamudhir Solai in Madurai sightseeing.
 
 HOTELS SECTION
 
@@ -2771,7 +2798,7 @@ List hotels day wise. Use only the hotels from this database — do not guess or
 
 {_hotel_db_block}
 
-If a city in the itinerary is not in this database, write: City: Standard AC Hotel
+If a city in the itinerary is not in this database, write: City: 3 Star Hotel
 
 Format:
 City: Hotel Name
@@ -2788,11 +2815,16 @@ Do not show cost breakup. Only mention per person cost not total cost.
 
 INCLUSIONS
 
-Vehicle as per group size, accommodation in AC rooms with breakfast, driver charges, parking, toll, and taxes.
+{_transport_inclusion}Vehicle as per group size, accommodation in AC rooms with breakfast, driver charges, parking, toll, and taxes.
 
 EXCLUSIONS
 
-Flight or train tickets, entry tickets, boating, personal expenses, meals other than breakfast, and anything not mentioned in inclusions.
+{"" if _has_train else "Train tickets, "}{"" if _has_bus else "Bus tickets, "}entry tickets, boating, personal expenses, meals other than breakfast, and anything not mentioned in inclusions.
+
+IMPORTANT NOTES
+
+AC is not available in hotels and vehicles in hill stations.
+Tour cost will be higher during peak days and festival seasons as per demand.
 
 PAYMENT POLICY
 
@@ -2847,6 +2879,7 @@ Only mention per person cost not total cost
             generated_by_ai = itinerary_text,
             total_days      = total_days,
             status          = "generated",
+            created_by      = request.user,
         )
 
     except Exception as exc:
@@ -2858,6 +2891,7 @@ Only mention per person cost not total cost
             "validation_errors": [],
             "form_data":         request.POST,
             "trip_meta":         {},
+            "my_itineraries":    _my_itineraries(request.user),
         })
 
     trip_meta = {
@@ -2880,6 +2914,7 @@ Only mention per person cost not total cost
         "validation_errors": [],
         "form_data":         {},
         "trip_meta":         trip_meta,
+        "my_itineraries":    _my_itineraries(request.user),
     })
 
 
