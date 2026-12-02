@@ -2674,7 +2674,7 @@ def crm_itinerary_refine(request):
 
 
 def _my_itineraries(user):
-    return Itinerary.objects.filter(created_by=user).order_by("-created_at")[:20]
+    return Itinerary.objects.filter(created_by=user).order_by("-created_at")
 
 
 @crm_login_required
