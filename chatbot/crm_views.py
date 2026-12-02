@@ -2577,6 +2577,19 @@ def _parse_tour_brief(text):
     return adults, nights, pickup_city
 
 
+def _hotels_for_brief(text):
+    """Return a formatted hotel list string for cities mentioned in the tour brief."""
+    from .hotel_db import HOTEL_DB
+    import re
+    t = text.lower()
+    lines = []
+    for city, hotels in HOTEL_DB.items():
+        # Match whole word (city name must appear as a standalone word)
+        if re.search(r'\b' + re.escape(city) + r'\b', t):
+            lines.append(f"{city.title()}: {hotels[0]}")
+    return "\n".join(lines) if lines else ""
+
+
 def _calc_itinerary_price(adults_str, nights_str, total_days):
     try:
         adults = max(1, int(adults_str))
@@ -2728,6 +2741,10 @@ def crm_create_itinerary(request):
     _child_label  = (f" and {children} child" if children and children not in ("0", "") else "")
     _age_label    = (f" (ages {child_ages})" if child_ages else "")
 
+    _hotel_db_block = _hotels_for_brief(tour_brief)
+    if not _hotel_db_block:
+        _hotel_db_block = "No matching cities found in database — use: City: Standard AC Hotel"
+
     prompt = f"""YOU are a TRIP Planner You write best Travel Itineraries as per the rules set by me. Write a detailed tour itinerary exactly as per the requirements below. The output must be clean, creative, professionally written, and formatted for Google Keep. No symbols such as * or - are allowed anywhere. Use only colons for lists. No bold text. No introduction. No closing note. Title heading must include the tour name and the total number of days.
 
 TOUR PLAN BRIEF
@@ -2750,10 +2767,14 @@ HOTELS SECTION
 
 Heading: Hotel Names AC
 
-List hotels day wise. Use Treebo hotels when available for each city.
+List hotels day wise. Use only the hotels from this database — do not guess or invent hotel names:
+
+{_hotel_db_block}
+
+If a city in the itinerary is not in this database, write: City: Standard AC Hotel
 
 Format:
-City: Hotel Name or similar
+City: Hotel Name
 
 Do not show hotels for drop or travel only days.
 
