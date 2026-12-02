@@ -2558,64 +2558,85 @@ def _build_title(arrival_city: str, drop_city: str, total_days: int) -> str:
     return f"{route} — {total_days}D Package"
 
 
+def _calc_itinerary_price(adults_str, nights_str, total_days):
+    try:
+        adults = max(1, int(adults_str))
+    except (ValueError, TypeError):
+        adults = 2
+    try:
+        nights = max(0, int(nights_str))
+    except (ValueError, TypeError):
+        nights = max(0, total_days - 1)
+    if adults <= 4:
+        cab_rate, vehicle = 4000, "Dzire/Etios"
+    elif adults <= 7:
+        cab_rate, vehicle = 6000, "Innova Crysta"
+    elif adults <= 12:
+        cab_rate, vehicle = 8000, "12 Seater Tempo Traveller"
+    elif adults <= 18:
+        cab_rate, vehicle = 10000, "18 Seater Tempo Traveller"
+    else:
+        cab_rate, vehicle = 500 * adults, "Tempo Traveller"
+    total_with_markup = (cab_rate * total_days + 1200 * adults * nights) * 1.2
+    return int(total_with_markup / adults), vehicle
+
+
 # =========================================================
 # CREATE ITINERARY
 # =========================================================
 
-FIXED_POLICIES = """
+FIXED_POLICIES = ""  # policies are now embedded directly in the AI prompt
 
-INCLUSIONS
 
-• Well appointed rooms in mentioned hotels
-• Daily breakfast
-• A C vehicle for transfers and sightseeing
-• Driver allowance toll and parking
-• All applicable hotel taxes
+# =========================================================
+# ITINERARY — SESSION SEARCH (AJAX)
+# =========================================================
 
-EXCLUSIONS
+@crm_login_required
+@require_GET
+def crm_itinerary_session_search(request):
+    from django.db.models import Q
+    q = request.GET.get("q", "").strip()
+    if len(q) < 2:
+        return JsonResponse({"sessions": []})
+    sessions = ChatSession.objects.filter(
+        Q(user_name__icontains=q) | Q(phone_number__icontains=q)
+    ).order_by("-updated_at")[:8]
+    return JsonResponse({"sessions": [
+        {"id": s.id, "name": s.user_name or "Unknown", "phone": s.phone_number or ""}
+        for s in sessions
+    ]})
 
-• Any meals other than breakfast
-• Any transport not mentioned
-• Entry tickets and boating charges
-• Tips insurance and personal expenses
-• Delays due to natural or political reasons
-• Airfare or train fare
-• GST at 5 percent
 
-PAYMENT POLICY
+# =========================================================
+# ITINERARY — REFINE WITH INSTRUCTION (AJAX)
+# =========================================================
 
-• 20 percent advance at time of booking
-• 20 percent after hotel voucher
-• 60 percent during tour in parts
-• For tours between 15 December to 2 January 50 percent advance required
-
-CHILD POLICY
-
-• Child up to 6 years Free
-• Child 6 to 8 years Half charge
-• Child above 8 years Full charge
-
-CANCELLATION POLICY
-
-• Minimum Rs 3000 per person
-• 25 percent between 45 to 30 days
-• 50 percent between 30 to 15 days
-• 75 percent between 15 to 5 days
-• 100 percent within 5 days or no show
-
-HOTEL POLICY
-
-• Check in time 12 pm
-• Check out time 11 am
-• Early check in subject to availability
-• Late check out extra charges applicable
-
-VEHICLE POLICY
-
-• CNG Petrol or Diesel vehicle as per availability
-• No guarantee of luggage carrier
-
-"""
+@crm_login_required
+@require_POST
+def crm_itinerary_refine(request):
+    try:
+        body = json.loads(request.body)
+        itinerary_text = body.get("itinerary", "").strip()
+        instruction = body.get("instruction", "").strip()
+    except Exception:
+        return JsonResponse({"error": "Invalid request"}, status=400)
+    if not itinerary_text or not instruction:
+        return JsonResponse({"error": "Missing itinerary or instruction"}, status=400)
+    prompt = (
+        "You are a travel itinerary editor for Indian travel agency Trypdeals.\n"
+        "Apply the edit instruction below to the itinerary. "
+        "Keep all formatting: no symbols except colon, no bold text, plain text suitable for Google Keep, "
+        "triple spacing between sections.\n"
+        "Return only the complete updated itinerary, nothing else.\n\n"
+        f"EDIT INSTRUCTION: {instruction}\n\n"
+        f"CURRENT ITINERARY:\n{itinerary_text}"
+    )
+    try:
+        refined = _crm_deepseek(prompt, max_tokens=6000)
+        return JsonResponse({"itinerary": refined.strip()})
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=500)
 
 
 @crm_login_required
@@ -2624,194 +2645,157 @@ def crm_create_itinerary(request):
         return render(request, "chatbot/crm/create_itinerary.html", {
             "validation_errors": [],
             "form_data":         {},
-            "restored_days":     [{"day": 1, "activity": "", "stay": ""}],
             "itinerary":         None,
             "error":             None,
             "itinerary_id":      None,
             "trip_meta":         {},
         })
 
-    arrival_city   = request.POST.get("arrival_city",   "").strip()
-    arrival_date   = request.POST.get("arrival_date",   "").strip()
-    arrival_time   = request.POST.get("arrival_time",   "").strip()
-    drop_city      = request.POST.get("drop_city",      "").strip()
-    drop_date      = request.POST.get("drop_date",      "").strip()
-    drop_time      = request.POST.get("drop_time",      "").strip()
-    adults         = request.POST.get("adults",         "").strip()
-    children       = request.POST.get("children",       "").strip()
-    child_ages     = request.POST.get("child_ages",     "").strip()
-    hotel_category = request.POST.get("hotel_category", "").strip()
-    rooms          = request.POST.get("rooms",          "").strip()
-    sharing        = request.POST.get("sharing",        "").strip()
-    meal_plan      = request.POST.get("meal_plan",      "").strip()
-    vehicle_type   = request.POST.get("vehicle_type",   "").strip()
-    notes          = request.POST.get("notes",          "").strip()
+    arrival_city = request.POST.get("arrival_city", "").strip()
+    arrival_date = request.POST.get("arrival_date", "").strip()
+    arrival_time = request.POST.get("arrival_time", "").strip()
+    drop_city    = request.POST.get("drop_city",    "").strip()
+    drop_date    = request.POST.get("drop_date",    "").strip()
+    drop_time    = request.POST.get("drop_time",    "").strip()
+    adults       = request.POST.get("adults",       "").strip()
+    children     = request.POST.get("children",     "").strip()
+    child_ages   = request.POST.get("child_ages",   "").strip()
+    nights_str   = request.POST.get("nights",       "").strip()
+    tour_brief   = request.POST.get("tour_brief",   "").strip()
+    notes        = request.POST.get("notes",        "").strip()
     effective_drop = drop_city or arrival_city
 
-    daywise_section = _build_daywise_section(request.POST)
-    total_days      = daywise_section.count("Day ")
+    # Day-wise section: use tour_brief if provided, else build from day cards
+    if tour_brief:
+        daywise_section = tour_brief
+    else:
+        daywise_section = _build_daywise_section(request.POST)
+
+    # Total days: derive from nights field, then date diff, then day cards
+    total_days = 1
+    if nights_str and nights_str.isdigit():
+        total_days = int(nights_str) + 1
+    elif arrival_date and drop_date:
+        try:
+            from datetime import date as _date
+            d1 = _date.fromisoformat(arrival_date)
+            d2 = _date.fromisoformat(drop_date)
+            total_days = max(1, (d2 - d1).days + 1)
+        except ValueError:
+            pass
+    else:
+        dc = daywise_section.count("Day ")
+        if dc > 0:
+            total_days = dc
+
+    nights = max(0, total_days - 1)
+    per_person, vehicle = _calc_itinerary_price(adults, nights_str or str(nights), total_days)
 
     validation_errors = []
     if not arrival_city:
-        validation_errors.append("Arrival city is required.")
+        validation_errors.append("Pickup city is required.")
     if not adults or not adults.isdigit() or int(adults) < 1:
         validation_errors.append("Please enter a valid number of adults (minimum 1).")
-    if not hotel_category:
-        validation_errors.append("Please select a hotel category.")
-    if not meal_plan:
-        validation_errors.append("Please select a meal plan.")
-    if not vehicle_type:
-        validation_errors.append("Please select a vehicle type.")
-    if total_days == 0:
-        validation_errors.append("Please add at least one day to the itinerary.")
+    if not tour_brief and daywise_section == "No day-wise plan provided.":
+        validation_errors.append("Please enter tour plan / destinations.")
 
     if validation_errors:
         return render(request, "chatbot/crm/create_itinerary.html", {
             "validation_errors": validation_errors,
             "form_data":         request.POST,
-            "restored_days":     _restore_days(request.POST),
             "itinerary":         None,
             "error":             None,
             "itinerary_id":      None,
             "trip_meta":         {},
         })
 
-    prompt = f"""
-    You are a professional travel package writer for an Indian travel agency called Trypdeals.
+    _adults_label = f"{adults} adult{'s' if adults != '1' else ''}"
+    _child_label  = (f" and {children} child" if children and children not in ("0", "") else "")
+    _age_label    = (f" (ages {child_ages})" if child_ages else "")
 
-    Generate a complete, client-ready tour package document.
+    prompt = f"""YOU are a TRIP Planner You write best Travel Itineraries as per the rules set by me. Write a detailed tour itinerary exactly as per the requirements below. The output must be clean, creative, professionally written, and formatted for Google Keep. No symbols such as * or - are allowed anywhere. Use only colons for lists. No bold text. No introduction. No closing note. Title heading must include the tour name and the total number of days.
 
-    STRICT RULES
+TOUR PLAN BRIEF
 
-    • Output plain text only
-    • Do not use markdown
-    • Do not use **, ##, ###, --- or ===
-    • Use CAPITAL LETTERS for all section headings
-    • Use only the bullet symbol •
-    • Leave one blank line between sections
-    • Never mention Dinner
-    • Never add timestamps
-    • Make the itinerary realistic and geographically practical
-    • Keep sightseeing locations logically grouped
-    • Ensure smooth routing with minimal backtracking
+{daywise_section}
 
-    DOCUMENT STRUCTURE
+For {_adults_label}{_child_label}{_age_label}
 
-    PACKAGE TITLE
+Pickup city: {arrival_city}
+Pickup date: {arrival_date or "As per booking"}
+Pickup time: {arrival_time or "As per booking"}
+Drop city: {effective_drop}
+Drop date: {drop_date or "As per booking"}
+Drop time: {drop_time or "As per booking"}
+Number of nights: {nights}
 
-    Write destination name followed by TOUR PACKAGE
+ITINERARY RULES Write the itinerary in a logical way so that it remains informative and useful. Sentence formation should be like first pickup then sightseeing then stay. SIGHTSEEING RULES Show all sightseeing places in list format using colon only. Never use words like outer view, campus, etc. Only sightseeing name. Each place must appear on a new line with its distance in kilometers. No explanations for any sightseeing point. No sightseeing point should exceed 25 km proximity from the main city of that day. No distant or off route points. If multiple consecutive days are at the same destination, all sightseeing points must stay within that city's proximity. Never include Alagar Kovil or Pazhamudhir Solai in Madurai sightseeing.
 
-    GUEST DETAILS
+HOTELS SECTION
 
-    • Adults: {adults}
-    • Children: {children or "0"}{f" (Ages: {child_ages})" if child_ages else ""}
-    • Travel Dates: {arrival_date or "TBD"}{f" to {drop_date}" if drop_date else ""}
-    • Accommodation: {hotel_category}{f" | {rooms} Rooms" if rooms else ""}{f" | {sharing}" if sharing else ""}
-    • Meal Plan: {meal_plan}
-    • Vehicle: {vehicle_type}
+Heading: Hotel Names AC
 
-    DAY-WISE ITINERARY
+List hotels day wise. Use Treebo hotels when available for each city.
 
-    Create detailed sightseeing itinerary for each day.
+Format:
+City: Hotel Name or similar
 
-    Format:
+Do not show hotels for drop or travel only days.
 
-    DAY 1: DESTINATION NAME
+PRICE SECTION
 
-    • Arrival / pickup details
-    • Sightseeing point
-    • Sightseeing point
-    • Sightseeing point
-    • Leisure activity if applicable
-    • Overnight stay at city
+Heading: Total Tour Package Price
 
-    DAY 2: DESTINATION NAME
+Use exactly this price: Rs. {per_person}/- per person basis (for {adults} adults)
 
-    • Morning activity
-    • Sightseeing point
-    • Sightseeing point
-    • Sightseeing point
-    • Overnight stay at city
+Do not show cost breakup. Only mention per person cost not total cost.
 
-    Rules:
+INCLUSIONS
 
-    • Start first day with arrival and pickup
-    • Last day must end with drop-off
-    • Include major tourist attractions
-    • Keep attractions geographically sensible
-    • Mention overnight stay every night
-    • Mention drop-off on final day
-    • Do not include hotel names
-    • Do not mention meal timings
-    • Do not add pricing inside itinerary
+Vehicle as per group size, accommodation in AC rooms with breakfast, driver charges, parking, toll, and taxes.
 
-    BASE ITINERARY DATA
+EXCLUSIONS
 
-    {daywise_section}
+Flight or train tickets, entry tickets, boating, personal expenses, meals other than breakfast, and anything not mentioned in inclusions.
 
-    ARRIVAL DETAILS
+PAYMENT POLICY
 
-    Pickup City: {arrival_city}
-    Arrival Date: {arrival_date or "TBD"}
-    Arrival Time: {arrival_time or "TBD"}
+20 percent advance at time of booking
+20 percent after hotel booking voucher
+60 percent during tour in parts
+For tours between 15 December to 2 January: 50 percent advance required
 
-    DROP DETAILS
+CHILD POLICY
 
-    Drop City: {effective_drop}
-    Drop Date: {drop_date or "TBD"}
-    Drop Time: {drop_time or "TBD"}
+Child up to 6 years: Free
+Child 6 to 8 years: Half charge
+Child above 8 years: Full charge
 
-    SUGGESTED ACCOMMODATION
+CANCELLATION POLICY
 
-    Provide city-wise stay plan only.
+Minimum Rs 3000 cancellation charge per person
+25 percent cancellation between 45 to 30 days before departure
+50 percent cancellation between 30 to 15 days before departure
+75 percent cancellation between 15 to 5 days before departure
+100 percent cancellation within 5 days of departure or no show
+Cancellation charges are calculated on total tour cost
 
-    Format:
+FINAL NOTE
 
-    • City Name (Day X) - ____________________
+Extra charges apply during long weekends, holidays, and festival dates.
 
-    Leave hotel names blank.
-
-    COST ESTIMATE
-
-    Calculate realistic per-person package cost in INR based on:
-
-    • Hotel Category: {hotel_category}
-    • Meal Plan: {meal_plan}
-    • Vehicle Type: {vehicle_type}
-    • Adults: {adults}
-    • Children: {children or "0"}
-    • Rooms: {rooms or "Required"}
-    • Sharing: {sharing or "Standard"}
-    • Duration: {total_days} Days
-
-    Output:
-
-    FINAL PRICE: ₹[Amount]/- Per Person
-
-    (Excluding GST @ 5%)
-
-    IMPORTANT NOTES
-
-    Generate only travel related notes.
-
-    {f"Special Instructions: {notes}" if notes else ""}
-
-    IMPORTANT
-
-    Do NOT generate:
-
-    • INCLUSIONS
-    • EXCLUSIONS
-    • PAYMENT POLICY
-    • CANCELLATION POLICY
-    • CHILD POLICY
-    • HOTEL POLICY
-    • VEHICLE POLICY
-
-    Those sections will be added separately.
-
-    Return only the final itinerary document.
-    """
+PRESENTATION REQUIREMENTS
+No symbols other than colon
+No bold text
+Use clean spacing between major sections with three blank lines
+Output must be suitable for direct Google Keep saving
+Every line in new paragraph
+Triple space between sections
+Write time wise and activity wise in order of time
+Always keep itinerary relaxed and comfortable for traveller
+Only mention per person cost not total cost
+{f"Special Instructions: {notes}" if notes else ""}
+"""
 
     try:
         max_tokens = min(8000, max(4000, total_days * 350))
@@ -2820,7 +2804,7 @@ def crm_create_itinerary(request):
         if not itinerary_text or not itinerary_text.strip():
             raise ValueError("Empty response received from AI.")
 
-        itinerary_text = itinerary_text.strip() + "\n\n" + FIXED_POLICIES
+        itinerary_text = itinerary_text.strip()
 
         itinerary_obj = Itinerary.objects.create(
             title           = _build_title(arrival_city, effective_drop, total_days),
@@ -2837,23 +2821,20 @@ def crm_create_itinerary(request):
             "itinerary_id":      None,
             "validation_errors": [],
             "form_data":         request.POST,
-            "restored_days":     _restore_days(request.POST),
             "trip_meta":         {},
         })
 
     trip_meta = {
-        "arrival_city":   arrival_city,
-        "drop_city":      effective_drop,
-        "total_days":     total_days,
-        "adults":         adults,
-        "children":       children or "0",
-        "hotel_category": hotel_category,
-        "meal_plan":      meal_plan,
-        "vehicle_type":   vehicle_type,
-        "arrival_date":   arrival_date,
-        "drop_date":      drop_date,
-        "rooms":          rooms,
-        "sharing":        sharing,
+        "arrival_city": arrival_city,
+        "drop_city":    effective_drop,
+        "total_days":   total_days,
+        "nights":       nights,
+        "adults":       adults,
+        "children":     children or "0",
+        "vehicle":      vehicle,
+        "per_person":   per_person,
+        "arrival_date": arrival_date,
+        "drop_date":    drop_date,
     }
 
     return render(request, "chatbot/crm/create_itinerary.html", {
@@ -2862,7 +2843,6 @@ def crm_create_itinerary(request):
         "itinerary_id":      itinerary_obj.pk,
         "validation_errors": [],
         "form_data":         {},
-        "restored_days":     [{"day": 1, "activity": "", "stay": ""}],
         "trip_meta":         trip_meta,
     })
 
