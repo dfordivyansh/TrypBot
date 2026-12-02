@@ -2674,10 +2674,7 @@ def crm_itinerary_refine(request):
 
 
 def _my_itineraries(user):
-    from django.db.models import Q
-    return Itinerary.objects.filter(
-        Q(created_by=user) | Q(created_by__isnull=True)
-    ).order_by("-created_at")
+    return Itinerary.objects.filter(created_by=user).order_by("-created_at")
 
 
 @crm_login_required

@@ -62,6 +62,23 @@
   .iti-spinner { width: 44px; height: 44px; border: 3px solid #e2e8f0; border-top-color: #22c55e; border-radius: 50%; animation: iti-spin .8s linear infinite; }
   @keyframes iti-spin { to { transform: rotate(360deg); } }
 
+  /* ── History modal ── */
+  .iti-hist-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(3px); z-index: 400; display: none; align-items: flex-start; justify-content: center; padding-top: 60px; }
+  .iti-hist-overlay.open { display: flex; }
+  .iti-hist-modal { background: #fff; border-radius: 16px; width: 420px; max-width: calc(100vw - 32px); max-height: 70vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+  .iti-hist-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0; }
+  .iti-hist-header span { font-size: 14px; font-weight: 700; color: #1e293b; }
+  .iti-hist-close { background: none; border: none; font-size: 18px; color: #94a3b8; cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+  .iti-hist-close:hover { background: #f1f5f9; color: #475569; }
+  .iti-hist-list { overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .iti-hist-item { padding: 10px 12px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; transition: background .1s; }
+  .iti-hist-item:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  .iti-hist-item .hi-title { font-size: 13px; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iti-hist-item .hi-date { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .iti-hist-empty { padding: 32px; text-align: center; color: #94a3b8; font-size: 13px; }
+  .iti-clock-btn { background: none; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 13px; color: #64748b; cursor: pointer; display: flex; align-items: center; gap: 5px; font-family: inherit; transition: all .15s; }
+  .iti-clock-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+
   @media (max-width: 700px) {
     .iti-wrap { flex-direction: column; }
     .iti-form-pane { width: 100%; border-right: none; border-bottom: 1px solid #e2e8f0; }
@@ -80,6 +97,29 @@
   </div>
 </div>
 
+<!-- ══ HISTORY MODAL ══ -->
+<div class="iti-hist-overlay" id="histOverlay" onclick="if(event.target===this)closeHistory()">
+  <div class="iti-hist-modal">
+    <div class="iti-hist-header">
+      <span><i class="fa-solid fa-clock-rotate-left" style="margin-right:6px;color:#15803d"></i>My Itineraries</span>
+      <button class="iti-hist-close" onclick="closeHistory()">✕</button>
+    </div>
+    <div class="iti-hist-list">
+      {% for iti in my_itineraries %}
+      <div class="iti-hist-item" onclick="loadItinerary({{ iti.id }})">
+        <div class="hi-title">{{ iti.title|default:"Untitled" }}</div>
+        <div class="hi-date"><i class="fa-regular fa-calendar" style="margin-right:4px"></i>{{ iti.created_at|date:"d M Y, g:i A" }}</div>
+      </div>
+      {% empty %}
+      <div class="iti-hist-empty">
+        <i class="fa-solid fa-inbox" style="font-size:28px;display:block;margin-bottom:8px;opacity:.3"></i>
+        No itineraries yet. Generate one to see it here.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
 <div class="iti-wrap">
 
   <!-- ══ FORM PANE ══ -->
@@ -88,6 +128,9 @@
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
       <i class="fa-solid fa-route" style="color:#15803d;font-size:18px"></i>
       <span style="font-size:15px;font-weight:700;color:#15803d">Create Itinerary</span>
+      <button class="iti-clock-btn" onclick="openHistory()" style="margin-left:auto" title="View history">
+        <i class="fa-solid fa-clock-rotate-left"></i> History
+      </button>
     </div>
 
     {% if validation_errors %}
@@ -114,26 +157,10 @@
     </form>
 
     {% if itinerary %}
-    <button onclick="document.getElementById('formPane').style.display='flex'; document.getElementById('itiForm').reset(); document.getElementById('resultPane').style.display='none';"
+    <button onclick="newItinerary()"
             style="margin-top:8px;background:none;border:1px solid #e2e8f0;border-radius:8px;padding:8px;font-size:12px;color:#64748b;cursor:pointer;width:100%">
       <i class="fa-solid fa-plus"></i> New Itinerary
     </button>
-    {% endif %}
-
-    {% if my_itineraries %}
-    <div style="margin-top:16px;border-top:1px solid #e2e8f0;padding-top:12px">
-      <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">
-        <i class="fa-solid fa-clock-rotate-left" style="margin-right:4px"></i> My Itineraries
-      </div>
-      {% for iti in my_itineraries %}
-      <div onclick="loadItinerary({{ iti.id }})"
-           style="padding:8px 10px;border-radius:7px;border:1px solid #e2e8f0;background:#fff;cursor:pointer;margin-bottom:5px;font-size:12px;color:#1e293b;transition:background .1s"
-           onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">
-        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ iti.title|default:"Untitled" }}</div>
-        <div style="color:#94a3b8;font-size:11px;margin-top:2px">{{ iti.created_at|date:"d M, g:i A" }}</div>
-      </div>
-      {% endfor %}
-    </div>
     {% endif %}
 
   </div>
@@ -142,28 +169,37 @@
   <!-- ══ RESULT PANE ══ -->
   <div class="iti-result-pane" id="resultPane">
 
-    {% if itinerary %}
-
-    <div class="iti-result-toolbar">
-      <span style="font-size:13px;font-weight:700;color:#15803d">
+    <!-- Toolbar — always in DOM, hidden until itinerary loaded -->
+    <div class="iti-result-toolbar" id="itiToolbar" {% if not itinerary %}style="display:none"{% endif %}>
+      <span id="itiMeta" style="font-size:13px;font-weight:700;color:#15803d">
         <i class="fa-solid fa-circle-check" style="margin-right:4px"></i>
-        {{ trip_meta.arrival_city }}{% if trip_meta.drop_city and trip_meta.drop_city != trip_meta.arrival_city %} → {{ trip_meta.drop_city }}{% endif %}
+        {% if itinerary %}{{ trip_meta.arrival_city }}{% if trip_meta.drop_city and trip_meta.drop_city != trip_meta.arrival_city %} → {{ trip_meta.drop_city }}{% endif %}{% endif %}
       </span>
+      {% if itinerary %}
       {% if trip_meta.nights %}<span class="iti-chip">{{ trip_meta.nights }}N / {{ trip_meta.total_days }}D</span>{% endif %}
       {% if trip_meta.adults %}<span class="iti-chip"><i class="fa-solid fa-users" style="color:#0891b2"></i> {{ trip_meta.adults }} adults</span>{% endif %}
       {% if trip_meta.vehicle %}<span class="iti-chip"><i class="fa-solid fa-car" style="color:#f59e0b"></i> {{ trip_meta.vehicle }}</span>{% endif %}
       {% if trip_meta.per_person %}<span class="iti-chip" style="color:#15803d;background:#dcfce7;border-color:#86efac">₹{{ trip_meta.per_person }}/person</span>{% endif %}
+      {% endif %}
       <button class="iti-action-btn" onclick="copyItinerary()" id="copyBtn" style="margin-left:auto">
         <i class="fa-regular fa-copy"></i> Copy
       </button>
-      <button class="iti-action-btn" onclick="document.getElementById('formPane').style.display='flex';document.getElementById('itiForm').reset();document.getElementById('resultPane').style.display='none';">
+      <button class="iti-action-btn" onclick="newItinerary()">
         <i class="fa-solid fa-plus"></i> New
+      </button>
+      <button class="iti-action-btn" onclick="openHistory()">
+        <i class="fa-solid fa-clock-rotate-left"></i> History
       </button>
     </div>
 
-    <div class="iti-result-body">
+    <!-- Result body — always in DOM -->
+    <div class="iti-result-body" id="itiBody" {% if not itinerary and not error %}style="display:none"{% endif %}>
 
-      <textarea id="itineraryTextarea">{{ itinerary }}</textarea>
+      {% if error %}
+      <div class="iti-error"><strong>Generation failed:</strong> {{ error }}</div>
+      {% endif %}
+
+      <textarea id="itineraryTextarea">{{ itinerary|default:'' }}</textarea>
 
       <!-- Edit with instruction -->
       <div class="iti-edit-box">
@@ -199,23 +235,12 @@
 
     </div>
 
-    {% elif error %}
-
-    <div class="iti-result-body">
-      <div class="iti-error">
-        <strong>Generation failed:</strong> {{ error }}
-      </div>
-    </div>
-
-    {% else %}
-
-    <div class="iti-placeholder">
+    <!-- Placeholder — shown when nothing loaded -->
+    <div class="iti-placeholder" id="itiPlaceholder" {% if itinerary or error %}style="display:none"{% endif %}>
       <i class="fa-solid fa-route"></i>
       <div style="font-size:15px;font-weight:600;color:#64748b">Paste tour brief → Generate</div>
       <div style="font-size:12px;max-width:240px">Type or paste the tour details on the left and click Generate</div>
     </div>
-
-    {% endif %}
 
   </div>
 
@@ -346,15 +371,37 @@ async function sendToCustomer() {
   setTimeout(() => { status.style.display = 'none'; }, 4000);
 }
 
+// History modal
+function openHistory() { document.getElementById('histOverlay').classList.add('open'); }
+function closeHistory() { document.getElementById('histOverlay').classList.remove('open'); }
+
+// New itinerary
+function newItinerary() {
+  document.getElementById('formPane').style.display = 'flex';
+  document.getElementById('itiForm').reset();
+  document.getElementById('itiToolbar').style.display = 'none';
+  document.getElementById('itiBody').style.display = 'none';
+  document.getElementById('itiPlaceholder').style.display = 'flex';
+  document.getElementById('itineraryTextarea').value = '';
+  // On mobile hide result pane
+  if (window.innerWidth <= 700) document.getElementById('resultPane').style.display = 'none';
+}
+
 // Load past itinerary from history
 async function loadItinerary(id) {
+  closeHistory();
   try {
     const res = await fetch(`/crm/api/itinerary/${id}/`, {credentials: 'same-origin'});
     const data = await res.json();
     if (!data.text) return;
     const ta = document.getElementById('itineraryTextarea');
-    if (ta) {
-      ta.value = data.text;
+    ta.value = data.text;
+    document.getElementById('itiToolbar').style.display = 'flex';
+    document.getElementById('itiBody').style.display = 'flex';
+    document.getElementById('itiPlaceholder').style.display = 'none';
+    document.getElementById('itiMeta').innerHTML = '<i class="fa-solid fa-clock-rotate-left" style="margin-right:4px"></i>' + (data.title || 'Itinerary');
+    // On mobile: hide form, show result
+    if (window.innerWidth <= 700) {
       document.getElementById('formPane').style.display = 'none';
       document.getElementById('resultPane').style.display = 'flex';
     }
