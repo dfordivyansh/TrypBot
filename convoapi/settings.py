@@ -292,8 +292,15 @@ CRM_BASE_URL = os.environ.get("CRM_BASE_URL", "https://trypbot.duckdns.org")
 WHATSAPP_AI_REPLIES = os.environ.get("WHATSAPP_AI_REPLIES", "0").lower() in ("1", "true", "yes")
 WHATSAPP_AUTO_REPLY_TEXT = os.environ.get(
     "WHATSAPP_AUTO_REPLY_TEXT",
-    "Thank you for contacting TrypDeals!\n"
-    "Our travel expert will connect with you shortly.",
+    "Kindly share below details to create your perfect trip plan\n\n"
+    "1. Travel date\n"
+    "2. Number of days\n"
+    "3. Number of adults\n"
+    "4. Child\n"
+    "5. Child age\n"
+    "6. Pickup city\n"
+    "7. Drop city\n"
+    "8. Places to visit",
 )
 
 
