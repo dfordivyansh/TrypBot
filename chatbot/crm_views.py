@@ -2591,6 +2591,7 @@ def _hotels_for_brief(text):
 
 
 def _calc_itinerary_price(adults_str, nights_str, total_days, tour_brief=""):
+    import math
     try:
         adults = max(1, int(adults_str))
     except (ValueError, TypeError):
@@ -2599,19 +2600,32 @@ def _calc_itinerary_price(adults_str, nights_str, total_days, tour_brief=""):
         nights = max(0, int(nights_str))
     except (ValueError, TypeError):
         nights = max(0, total_days - 1)
+
+    # Vehicle rate (mid-range market rates)
     if adults <= 4:
-        cab_rate, vehicle = 4000, "Dzire/Etios"
+        cab_rate, vehicle = 3000, "Dzire/Etios"
     elif adults <= 7:
-        cab_rate, vehicle = 6000, "Innova Crysta"
+        cab_rate, vehicle = 4500, "Innova Crysta"
     elif adults <= 12:
-        cab_rate, vehicle = 8000, "12 Seater Tempo Traveller"
+        cab_rate, vehicle = 6750, "12 Seater Tempo Traveller"
     elif adults <= 18:
         cab_rate, vehicle = 10000, "18 Seater Tempo Traveller"
     else:
         cab_rate, vehicle = 500 * adults, "Tempo Traveller"
-    houseboat_extra = 3000 if "alleppey" in tour_brief.lower() else 0
-    total_with_markup = (cab_rate * total_days + 1200 * adults * nights) * 1.2
-    per_person = round(total_with_markup / adults) + houseboat_extra
+
+    # Hotel rate — 3 Star, double sharing, mid-range
+    rooms = math.ceil(adults / 2)
+    hotel_rate_per_room = 3000  # 3 Star mid-range
+    hotel_total = hotel_rate_per_room * rooms * nights
+
+    # Vehicle total
+    vehicle_total = cab_rate * total_days
+
+    # Alleppey houseboat surcharge
+    houseboat_extra = 3000 * adults if "alleppey" in tour_brief.lower() else 0
+
+    total = hotel_total + vehicle_total + houseboat_extra
+    per_person = round(total / adults / 50) * 50  # round to nearest ₹50
     return per_person, vehicle
 
 
